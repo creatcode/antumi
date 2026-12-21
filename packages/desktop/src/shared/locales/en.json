@@ -3002,6 +3002,7 @@
     "defaultModelFollowHint": "Uses the agent's own default model unless overridden.",
     "defaultModelOverrideHint": "Applies to new conversations, delegations, and tasks in Antumi only; does not change the tool's own config.",
     "defaultModelByEdition": "Per edition or site",
+    "defaultModelNoAccount": "Add an account for this edition or site to see its models.",
     "defaultModelByAccount": "Per account",
     "details": "Details",
     "ready": "Ready",

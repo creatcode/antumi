@@ -160,8 +160,10 @@ function setDefaultModelOverride(entry: AgentDefaultModel | undefined, key: 'byA
   return next.model || hasOverrides ? next : null
 }
 
-function overrideOf(choice: ModelChoice): AgentDefaultModelChoice | null {
-  return choice.model ? { model: choice.model, ...(choice.effort ? { effort: choice.effort } : {}) } : null
+// Effort-only changes pin the inherited model, just like the global default picker.
+export function overrideOf(choice: ModelChoice, inheritedModel?: string): AgentDefaultModelChoice | null {
+  const model = choice.model ?? (choice.effort ? inheritedModel : undefined)
+  return model ? { model, ...(choice.effort ? { effort: choice.effort } : {}) } : null
 }
 
 // One edition/site or account of an agent: its own default model, following what it inherits when
@@ -170,18 +172,21 @@ function DefaultModelOverrideRow({ kind, label, detail, accountId, choice, fallb
   kind: AgentKind
   label: string
   detail?: string | null
-  accountId?: string | null
+  accountId: string | null
   choice: ModelChoice
   fallback?: ModelChoice
   fetchCatalog: boolean
-  onChange: (choice: ModelChoice) => void
+  onChange: (choice: AgentDefaultModelChoice | null) => void
 }) {
-  const catalog = useAgentCatalog(kind, fetchCatalog, null, null, accountId)
+  // A missing edition must not borrow the active account's catalog.
+  const catalog = useAgentCatalog(accountId ? kind : null, fetchCatalog, null, null, accountId)
+  const inheritedModel = fallback?.model ?? catalog?.models.find((each) => each.isDefault)?.id
   return (
     <div className="agent-install-actions">
       <span className="settings-row-description" title={detail ?? undefined}>{detail ? `${label} · ${detail}` : label}</span>
       <AgentRoutePicker agent={kind} catalog={fetchCatalog ? catalog : catalog ?? null} choice={choice} defaultSelection={fallback}
-        onChange={onChange} size="field" />
+        onChange={(next) => onChange(overrideOf(next, inheritedModel))} size="field" />
+      {accountId === null && <span className="settings-row-description">{t('InstalledAgentsSettings.defaultModelNoAccount')}</span>}
     </div>
   )
 }
@@ -243,11 +248,11 @@ function DefaultModelControl({ kind, fetchCatalog }: { kind: AgentKind; fetchCat
             <DefaultModelOverrideRow key={edition.id} kind={kind} label={edition.label}
               accountId={ownAccounts.find((account) => editionOf(account) === edition.id)?.id ?? null}
               fetchCatalog={fetchCatalog} choice={saved?.byEdition?.[edition.id] ?? {}} fallback={globalDefault}
-              onChange={(choice) => save(setDefaultModelOverride(saved, 'byEdition', edition.id, overrideOf(choice)))} />
+              onChange={(choice) => save(setDefaultModelOverride(saved, 'byEdition', edition.id, choice))} />
           ))}
         </div>
       )}
-      {ownAccounts.length > 1 && (
+      {(ownAccounts.length > 1 || ownAccounts.some((account) => saved?.byAccount?.[account.id])) && (
         <div>
           <p className="settings-row-description">{t('InstalledAgentsSettings.defaultModelByAccount')}</p>
           {ownAccounts.map((account) => {
@@ -256,7 +261,7 @@ function DefaultModelControl({ kind, fetchCatalog }: { kind: AgentKind; fetchCat
             return (
               <DefaultModelOverrideRow key={account.id} kind={kind} label={accountName(account)} detail={accountDetail(account)}
                 accountId={account.id} fetchCatalog={fetchCatalog} choice={saved?.byAccount?.[account.id] ?? {}} fallback={inherited}
-                onChange={(choice) => save(setDefaultModelOverride(saved, 'byAccount', account.id, overrideOf(choice)))} />
+                onChange={(choice) => save(setDefaultModelOverride(saved, 'byAccount', account.id, choice))} />
             )
           })}
         </div>
