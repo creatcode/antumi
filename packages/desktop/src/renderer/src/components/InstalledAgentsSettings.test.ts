@@ -182,6 +182,33 @@ describe('InstalledAgentsSettings', () => {
     expect(overrideHtml).toContain('仅在 Antumi 内对新对话、委派和任务生效，不修改该工具的本地配置。')
   })
 
+  it('offers per-edition and per-account default model overrides for a multi-account agent', () => {
+    const account = (id: string, edition: string, label: string) => ({ id, agent: 'workbuddy' as const, label, email: null, plan: null, signedIn: true, authState: 'signed-in' as const, createdAt: 0, edition })
+    useCore.setState({
+      chatSettings: {
+        promptSuggestions: true,
+        agentDefaultModels: {
+          workbuddy: {
+            model: 'deepseek-v4.1-flash',
+            byEdition: { international: { model: 'deepseek-v4.1-flash-sg', effort: 'high' } },
+            byAccount: { 'wb-2': { model: 'deepseek-v4.1-flash-max' } }
+          }
+        }
+      },
+      accounts: { accounts: [account('wb-1', 'china', '国内号'), account('wb-2', 'international', '国际号')], active: { workbuddy: 'wb-1' }, autoSwitch: true }
+    })
+    const dialog = renderToStaticMarkup(createElement(RunSettingsDialog, { kind: 'workbuddy', model: true, extra: false, fetchCatalog: false, onClose() {} }))
+    expect(dialog).toContain('按版本或站点')
+    expect(dialog).toContain('国内版（workbuddy.cn）')
+    expect(dialog).toContain('国际版（workbuddy.ai）')
+    expect(dialog).toContain('按账号')
+    expect(dialog).toContain('国内号')
+    expect(dialog).toContain('国际号')
+    expect(dialog).toContain('deepseek-v4.1-flash')
+    expect(dialog).toContain('deepseek-v4.1-flash-sg')
+    expect(dialog).toContain('deepseek-v4.1-flash-max')
+  })
+
   it('sums up updates in the installed heading and gives each row one action for its state', () => {
     const environment: Environment = { checks: [
       { tool: 'codex', status: 'ok', signedIn: true, version: '1.0.0', path: '/bin/codex' },
