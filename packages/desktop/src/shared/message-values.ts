@@ -971,6 +971,8 @@ export interface MessageValues {
   "AgentProfiles.waitingForCapacity": NoValues
   "AgentProfiles.needsAttention": NoValues
   "AgentProfiles.questionWaiting": NoValues
+  "AgentProfiles.silent": NoValues
+  "AgentProfiles.silenceHint": { time: unknown }
   "AgentProfiles.workingHint": NoValues
   "AgentProfiles.noResult": NoValues
   "AgentProfiles.details": NoValues

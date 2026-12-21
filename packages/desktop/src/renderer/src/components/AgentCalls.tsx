@@ -133,7 +133,8 @@ function AgentCallRecord({ call, conversation, expanded, deliveryPending, focuse
   const scope = expanded ? scopeDirs(call, conversation.projectPaths) : null
   const preview = instruction.split('\n').find((line) => line.trim())?.trim()
   const branch = call.worktree?.branch
-  const status = t(`AgentProfiles.callState.${call.state}`)
+  const silent = call.state === 'running' && member?.chat?.silentSince !== undefined
+  const status = silent ? t('AgentProfiles.silent') : t(`AgentProfiles.callState.${call.state}`)
 
   return <article className="delegation-record agent-call-record">
     <button type="button" className="agent-call-summary" aria-expanded={expanded} onClick={onToggle}>
